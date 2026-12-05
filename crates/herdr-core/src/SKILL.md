@@ -277,8 +277,10 @@ paths start at your current folder. Prefer explicit paths for remote work.
 - Programs get the login session's environment with the core's terminal identity:
   TERM=xterm-256color, COLORTERM=truecolor and TERM_PROGRAM=ghostty.
   TERM_PROGRAM_VERSION and XTVERSION report the bundled Ghostty version.
-  The caller's identity is not forwarded. Explicit API `env` overrides still
-  apply, including for kept replacement shells.
+  `hc run` adds the variables of the shell it is called from (a dev shell, direnv,
+  exports), so the program finds what that shell finds; with `--on` it adds none.
+  The caller's identity, folder variables, ssh login and hc marks are not forwarded.
+  Explicit API `env` overrides still apply, including for kept replacement shells.
   A local `DISPLAY` or `WAYLAND_DISPLAY` is left out only when its socket is
   missing or refuses connections. Host displays (including SSH forwarding) stay as they are.
   A missing `XAUTHORITY` file does not remove a display.

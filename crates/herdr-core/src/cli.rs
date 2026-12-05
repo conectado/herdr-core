@@ -406,6 +406,7 @@ fn run(cmd: Option<Cmd>, json: bool, asked: bool) -> Result<Option<Out>, RpcErro
         Cmd::Run(mut p) => {
             if p.on.is_none() {
                 p.cwd = from_here(p.cwd); // our folder means nothing on another machine
+                p.env = caller_env(crate::platform::utf8_vars()); // nor does our environment
             }
             p.caller = Some(caller());
             if let Some(line) = shell_line(&p.argv) {
@@ -671,6 +672,32 @@ fn from_here(cwd: Option<String>) -> Option<String> {
         (Some(cwd), Some(here)) => Some(std::path::Path::new(&here).join(cwd).display().to_string()),
         (cwd, here) => cwd.or(here),
     }
+}
+
+/// This shell's variables for a program started from it, so what a dev shell
+/// or direnv added reaches the program. The core still supplies the terminal's
+/// identity, its marks and its folder, and an ssh login stays the caller's.
+fn caller_env(vars: impl Iterator<Item = (String, String)>) -> std::collections::BTreeMap<String, String> {
+    const OWN: &[&str] = &[
+        "HC_TERMINAL_ID",
+        "HC_TERMINAL_SOCKET",
+        crate::sweep::VAR,
+        crate::sweep::RUNTIME,
+        crate::resume::TOKEN,
+        "PWD",
+        "OLDPWD",
+        "SHLVL",
+        "_",
+    ];
+    let own = |key: &str| {
+        key.starts_with('=')
+            || OWN
+                .iter()
+                .chain(crate::api::IDENTITY_VARS)
+                .chain(crate::platform::SSH_LOGIN)
+                .any(|name| crate::platform::environment_key_eq(key.as_ref(), name))
+    };
+    vars.filter(|(key, _)| !own(key)).collect()
 }
 
 /// Who is asking: this hc terminal, else the shell or script that ran us.

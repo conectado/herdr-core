@@ -196,9 +196,9 @@ fn runs_a_program_and_keeps_its_result_after_exit() {
 }
 
 #[test]
-fn child_gets_core_env_terminal_identity_cwd_and_its_own_address() {
+fn child_gets_the_callers_env_the_cores_terminal_identity_cwd_and_its_own_address() {
     let s = Session::new();
-    s.json(&["server", "start"]);
+    s.json(&["server", "start"]); // without FOO: it reaches the program from the caller
     let here = test_tmp();
     let out = s
         .cmd()
@@ -210,7 +210,7 @@ fn child_gets_core_env_terminal_identity_cwd_and_its_own_address() {
         .output()
         .unwrap();
     assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
-    wait_text(&s, "t1", &format!("id=t1 foo= tp=ghostty pwd={}", here.display()));
+    wait_text(&s, "t1", &format!("id=t1 foo=bar tp=ghostty pwd={}", here.display()));
 
     // Never herdr: a program started from inside Herdr sees plain ghostty.
     let out = s
